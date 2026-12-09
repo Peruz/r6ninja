@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=r6ninja
+Comment=FDEM processing for R6
+Exec=/home/XXXXX/r6ninja/r6ninja
+Icon=/home/XXXXX/r6ninja/r6ninja_icon_1024.png
+Terminal=false
+Type=Application
+Categories=Office;Utility;DataVisualization;

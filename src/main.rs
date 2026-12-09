@@ -312,6 +312,9 @@ fn process_one(
         append_log(ui, &format!("[OK] CSV: {}", outfile.display()));
     }
 
+    info(ui, "Removing temporary tables...");
+    conn.execute_batch(&sql::drop_temp_tables())?;
+
     Ok(())
 }
 

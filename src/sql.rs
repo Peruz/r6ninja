@@ -124,9 +124,7 @@ create or replace table data as (
     select
         pgala.rn as emrn,
         cast(strptime(pgala.emtime, '%H%M%S.%f') as time) as emtime,
-        floor(extract(epoch from
-            cast(strptime(pgala.emtime, '%H%M%S.%f') as time)
-        ) * 1000)::bigint as emtime_ms,
+        floor(extract(epoch from cast(strptime(pgala.emtime, '%H%M%S.%f') as time)) * 1000)::bigint as emtime_ms,
         null::time      as gpstime,
         null::timestamp as gpsts,
         null::timestamp as zdadate,
@@ -440,6 +438,7 @@ pub fn step_downsample(cfg: &ProcessingConfig) -> String {
                     select
                         {bucket} as bucket,
                         {stat}(emtime) as emtime,
+                        {stat}(emtime_ms) as emtime_ms,
                         {gps_cols}
                         {stat}(bvolt) as bvolt,
                         {stat}(bcur)  as bcur,
@@ -468,6 +467,7 @@ pub fn step_downsample(cfg: &ProcessingConfig) -> String {
                 select
                     bucket,
                     {stat}(emtime) as emtime,
+                    {stat}(emtime_ms) as emtime_ms,
                     {gps_cols}
                     {stat}(bvolt) as bvolt,
                     {stat}(bcur)  as bcur,
@@ -517,15 +517,23 @@ pub fn step_output(table: &str, cfg: &ProcessingConfig) -> String {
     let order_col = if cfg.downsample_enabled { "bucket" } else { "emrn" };
 
     format!(r#"
-create or replace table {table} as (
-    select *{emagpy_cols}
-    from data
-    order by {order_col}
-);
+        create or replace table {table} as (
+            select *{emagpy_cols}
+            from data
+            order by {order_col}
+        );
     "#)
 }
 
-// ── CSV export ────────────────────────────────────────────────────────────────
 pub fn copy_to_csv(table: &str, outfile: &str) -> String {
     format!("copy {table} to '{outfile}' (header, delimiter ',');")
+}
+
+pub fn drop_temp_tables() -> String {"
+    drop table if exists data;
+    drop table if exists gngga;
+    drop table if exists gnzda;
+    drop table if exists pgala;
+    drop table if exists std_stats;
+    ".to_string()
 }
